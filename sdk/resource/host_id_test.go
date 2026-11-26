@@ -93,6 +93,7 @@ func TestHostIDReaderLinux(t *testing.T) {
 	tt := []struct {
 		name           string
 		fileReader     fileReader
+		inContainer    func() bool
 		expectedHostID string
 		expectError    bool
 	}{
@@ -101,6 +102,20 @@ func TestHostIDReaderLinux(t *testing.T) {
 			fileReader:     readFileNoError,
 			expectedHostID: expectedHostID,
 			expectError:    false,
+		},
+		{
+			name:           "hostIDReaderLinux valid primary outside a container",
+			fileReader:     readFileNoError,
+			inContainer:    func() bool { return false },
+			expectedHostID: expectedHostID,
+			expectError:    false,
+		},
+		{
+			name:           "hostIDReaderLinux valid primary in a container",
+			fileReader:     readFileNoError,
+			inContainer:    func() bool { return true },
+			expectedHostID: "",
+			expectError:    true,
 		},
 		{
 			name:           "hostIDReaderLinux invalid primary",
@@ -119,7 +134,8 @@ func TestHostIDReaderLinux(t *testing.T) {
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
 			reader := hostIDReaderLinux{
-				readFile: tc.fileReader,
+				readFile:    tc.fileReader,
+				inContainer: tc.inContainer,
 			}
 			hostID, err := reader.read()
 			require.Equal(t, tc.expectError, err != nil)

@@ -6,5 +6,6 @@
 package resource
 
 var platformHostIDReader hostIDReader = &hostIDReaderLinux{
-	readFile: readFile,
+	readFile:    readFile,
+	inContainer: func() bool { return inContainer(readFile) },
 }

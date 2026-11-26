@@ -75,12 +75,20 @@ func (r *hostIDReaderDarwin) read() (string, error) {
 
 type hostIDReaderLinux struct {
 	readFile fileReader
+	// inContainer reports whether the process runs in a container. It may be nil.
+	inContainer func() bool
 }
 
 // read attempts to read the machine-id from /etc/machine-id followed by
-// /var/lib/dbus/machine-id. If neither location yields an ID an error will
-// be returned.
+// /var/lib/dbus/machine-id. If neither location yields an ID, or the process
+// runs in a container, an error will be returned.
 func (r *hostIDReaderLinux) read() (string, error) {
+	// A container's machine-id is baked into its image or generated at
+	// startup, so it does not identify the host.
+	if r.inContainer != nil && r.inContainer() {
+		return "", errors.New("host id not read from the machine-id: running in a container")
+	}
+
 	if result, err := r.readFile("/etc/machine-id"); err == nil {
 		return strings.TrimSpace(result), nil
 	}
